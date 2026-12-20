@@ -1,12 +1,12 @@
-import { useState, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useCircuitStore, type QubitInitState } from '../../stores/circuitStore';
 import { GATE_FAMILIES, GATE_INFO, type GateName } from '../../types';
 
-const CELL_WIDTH = 60;
-const CELL_HEIGHT = 60;
+const MIN_PITCH = 44;
+const CELL_HEIGHT = 80;
 const WIRE_Y_OFFSET = CELL_HEIGHT / 2;
 
-const WIRE_COLOR = '#161616';
+const LINK = '#c1a3ff';
 const MEAS = GATE_FAMILIES.measure;
 
 const INIT_LABELS: Record<QubitInitState, string> = {
@@ -17,11 +17,33 @@ const INIT_LABELS: Record<QubitInitState, string> = {
 };
 
 export function CircuitBuilder() {
-  const { nQubits, operations, removeOperation, currentStep, executionState, initialStates, addGate } = useCircuitStore();
+  const { result, nQubits, operations, removeOperation, currentStep, executionState, initialStates, addGate } = useCircuitStore();
   const [dropTarget, setDropTarget] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const circuitWidth = Math.max(operations.length + 2, 10) * CELL_WIDTH;
+  const [width, setWidth] = useState(320);
+  useEffect(() => {
+    const container = svgRef.current!.parentElement!;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+  const compact = width < 560;
+  const start = compact ? 60 : 100;
+  const end = compact ? 68 : 120;
+  // Leave room for the wire endpoints even when adjacent touch targets meet.
+  const minWidth = 72 + Math.max(0, operations.length - 1) * MIN_PITCH;
+  const circuitWidth = Math.max(width - start - end, minWidth);
+  const pitch = Math.max(MIN_PITCH, Math.min(240, circuitWidth / (operations.length + 1)));
+  const rates = useMemo(() => {
+    if (!result?.shots) return null;
+    const counts = Object.entries(result.counts);
+    if (!counts.length || counts.some(([bits]) => bits.length !== nQubits)) return null;
+    // The simulator prints q0 at the right of each bit string.
+    return Array.from({ length: nQubits }, (_, q) =>
+      counts.reduce((sum, [bits, count]) => bits[nQubits - q - 1] === '1' ? sum + count : sum, 0) / result.shots
+    );
+  }, [result, nQubits]);
 
   const getQubitFromY = (clientY: number): number => {
     if (!svgRef.current) return 0;
@@ -77,66 +99,54 @@ export function CircuitBuilder() {
     >
       <svg
         ref={svgRef}
-        width={circuitWidth + 100}
+        width={start + circuitWidth + end}
         height={nQubits * CELL_HEIGHT + 40}
         className="select-none"
       >
         {/* Drop indicator — plain light blue band under the wires */}
         {dropTarget !== null && (
           <rect
-            x={60}
+            x={start}
             y={20 + dropTarget * CELL_HEIGHT}
             width={circuitWidth}
             height={CELL_HEIGHT}
-            fill="#edf5ff"
+            fill="#433956"
             pointerEvents="none"
           />
         )}
 
-        {/* Qubit labels */}
-        {Array.from({ length: nQubits }, (_, i) => (
-          <g key={`label-${i}`}>
-            <text
-              x={40}
-              y={20 + i * CELL_HEIGHT + WIRE_Y_OFFSET}
-              textAnchor="end"
-              dominantBaseline="middle"
-              fill="#525252"
-              className="text-xs"
-              style={{ fontFamily: "'IBM Plex Mono', monospace" }}
-            >
-              q{i}
-            </text>
-            <text
-              x={40}
-              y={20 + i * CELL_HEIGHT + WIRE_Y_OFFSET + 14}
-              textAnchor="end"
-              dominantBaseline="middle"
-              fill={initialStates[i] !== '0' ? '#0f62fe' : '#8d8d8d'}
-              className="text-[10px]"
-              style={{ fontFamily: "'IBM Plex Mono', monospace" }}
-            >
-              {INIT_LABELS[initialStates[i]] || '|0⟩'}
-            </text>
-          </g>
-        ))}
-
-        {/* Qubit wires — solid black */}
-        {Array.from({ length: nQubits }, (_, i) => (
-          <line
-            key={`wire-${i}`}
-            x1={60}
-            y1={20 + i * CELL_HEIGHT + WIRE_Y_OFFSET}
-            x2={circuitWidth + 60}
-            y2={20 + i * CELL_HEIGHT + WIRE_Y_OFFSET}
-            stroke={WIRE_COLOR}
-            strokeWidth={1.5}
-          />
-        ))}
+        {Array.from({ length: nQubits }, (_, i) => {
+          const rate = rates?.[i];
+          const output = start + circuitWidth;
+          return (
+            <g key={i} transform={`translate(0 ${20 + i * CELL_HEIGHT + WIRE_Y_OFFSET})`}>
+              <text x={start - (compact ? 40 : 56)} y={5} textAnchor="end" fill="#fff9ef" fontSize={compact ? 16 : 20}>
+                q<tspan dy={4} fontSize="70%">{i}</tspan>
+              </text>
+              <text x={start - (compact ? 20 : 28)} y={5} textAnchor="middle" fill="#ccc3dc" fontSize={compact ? 14 : 18}>
+                {INIT_LABELS[initialStates[i]] || '|0⟩'}
+              </text>
+              <path d={`M${start} 0H${output}`} stroke="#a49bb6" strokeWidth={1.6} />
+              <circle cx={start} r={3} fill="#dcd4eb" />
+              <g transform={`translate(${output} 0)`}>
+                <title>{rate == null ? 'Run to measure' : `q${i} measured 1 in ${(rate * 100).toFixed(2)}% of shots`}</title>
+                <circle r={compact ? 12 : 18} fill="#241f30" stroke="#615871" strokeWidth={4} />
+                {rate != null && (
+                  <circle r={compact ? 12 : 18} fill="none" stroke="#ff995e" strokeWidth={4}
+                    transform="rotate(-90)" pathLength={100} strokeDasharray={`${rate * 100} 100`} />
+                )}
+                <text x={compact ? 20 : 32} y={-4} fill="#cec5de" fontSize={12}>|1⟩</text>
+                <text x={compact ? 20 : 32} y={14} fill="#fff9ef" fontSize={compact ? 13 : 17} className="tabular-nums">
+                  {rate == null ? '—' : `${+(rate * 100).toFixed(1)}%`}
+                </text>
+              </g>
+            </g>
+          );
+        })}
 
         {/* Operations */}
         {operations.map((op, opIndex) => {
-          const x = 80 + opIndex * CELL_WIDTH;
+          const x = start + circuitWidth / 2 + (opIndex - (operations.length - 1) / 2) * pitch;
           const isCurrentStep = executionState === 'running' && opIndex === currentStep;
 
           if (op.type === 'gate' && op.gate) {
@@ -159,9 +169,9 @@ export function CircuitBuilder() {
                       width={48}
                       height={48}
                       fill="none"
-                      stroke="#0f62fe"
+                      stroke="#ff996b"
                       strokeWidth={2}
-                      rx={2}
+                      rx={8}
                     />
                   )}
                   <rect
@@ -169,7 +179,7 @@ export function CircuitBuilder() {
                     y={y - 20}
                     width={40}
                     height={40}
-                    rx={2}
+                    rx={8}
                     fill={fam.fill}
                   />
                   <text
@@ -178,131 +188,58 @@ export function CircuitBuilder() {
                     textAnchor="middle"
                     dominantBaseline="middle"
                     fill={fam.text}
-                    className="text-xs font-semibold pointer-events-none"
-                    style={{ fontFamily: "'IBM Plex Mono', monospace" }}
+                    fontSize={info.symbol.length > 1 ? 17 : 24} fontWeight={650}
                   >
                     {info?.symbol || op.gate.gate_name}
                   </text>
                   {op.gate.params.length > 0 && (
                     <text
                       x={x}
-                      y={y + 28}
+                      y={y + 32}
                       textAnchor="middle"
                       dominantBaseline="middle"
-                      fill="#8d8d8d"
-                      className="text-[9px] pointer-events-none"
-                      style={{ fontFamily: "'IBM Plex Mono', monospace" }}
+                      fill="#c2bbcf"
+                      className="text-xs pointer-events-none"
                     >
                       {(op.gate.params[0] / Math.PI).toFixed(1)}π
                     </text>
                   )}
                 </g>
               );
-            } else if (qubits.length === 2) {
-              const y1 = 20 + qubits[0] * CELL_HEIGHT + WIRE_Y_OFFSET;
-              const y2 = 20 + qubits[1] * CELL_HEIGHT + WIRE_Y_OFFSET;
-              const minY = Math.min(y1, y2);
-              const maxY = Math.max(y1, y2);
-              const isCNOT = ['CX', 'CY', 'CZ'].includes(op.gate.gate_name);
-
-              return (
-                <g
-                  key={`op-${opIndex}`}
-                  className="cursor-pointer"
-                  onClick={() => removeOperation(opIndex)}
-                >
-                  <line
-                    x1={x}
-                    y1={minY}
-                    x2={x}
-                    y2={maxY}
-                    stroke="#161616"
-                    strokeWidth={1.5}
-                  />
-
-                  {isCNOT ? (
-                    <>
-                      {/* Control dot — solid black */}
-                      <circle cx={x} cy={y1} r={5} fill="#161616" />
-                      {/* Target — black circle-plus */}
-                      <circle
-                        cx={x}
-                        cy={y2}
-                        r={15}
-                        fill="#ffffff"
-                        stroke="#161616"
-                        strokeWidth={1.5}
-                      />
-                      <line x1={x - 15} y1={y2} x2={x + 15} y2={y2} stroke="#161616" strokeWidth={1.5} />
-                      <line x1={x} y1={y2 - 15} x2={x} y2={y2 + 15} stroke="#161616" strokeWidth={1.5} />
-                    </>
-                  ) : (
-                    <>
-                      <rect
-                        x={x - 20}
-                        y={y1 - 20}
-                        width={40}
-                        height={40}
-                        rx={2}
-                        fill={fam.fill}
-                      />
-                      <rect
-                        x={x - 20}
-                        y={y2 - 20}
-                        width={40}
-                        height={40}
-                        rx={2}
-                        fill={fam.fill}
-                      />
-                      <text
-                        x={x}
-                        y={(y1 + y2) / 2}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                        fill="#161616"
-                        className="text-xs font-semibold pointer-events-none"
-                        style={{ fontFamily: "'IBM Plex Mono', monospace" }}
-                      >
-                        {info?.symbol || op.gate.gate_name}
-                      </text>
-                    </>
-                  )}
-                </g>
-              );
-            } else if (qubits.length === 3) {
-              const ys = qubits.map(q => 20 + q * CELL_HEIGHT + WIRE_Y_OFFSET);
-              const minY = Math.min(...ys);
-              const maxY = Math.max(...ys);
-
-              return (
-                <g
-                  key={`op-${opIndex}`}
-                  className="cursor-pointer"
-                  onClick={() => removeOperation(opIndex)}
-                >
-                  <line
-                    x1={x}
-                    y1={minY}
-                    x2={x}
-                    y2={maxY}
-                    stroke="#161616"
-                    strokeWidth={1.5}
-                  />
-                  <circle cx={x} cy={ys[0]} r={5} fill="#161616" />
-                  <circle cx={x} cy={ys[1]} r={5} fill="#161616" />
-                  <circle
-                    cx={x}
-                    cy={ys[2]}
-                    r={15}
-                    fill="#ffffff"
-                    stroke="#161616"
-                    strokeWidth={1.5}
-                  />
-                  <line x1={x - 15} y1={ys[2]} x2={x + 15} y2={ys[2]} stroke="#161616" strokeWidth={1.5} />
-                  <line x1={x} y1={ys[2] - 15} x2={x} y2={ys[2] + 15} stroke="#161616" strokeWidth={1.5} />
-                </g>
-              );
             }
+
+            const ys = qubits.map(q => 20 + q * CELL_HEIGHT + WIRE_Y_OFFSET);
+            const name = op.gate.gate_name;
+            const controls = name === 'CCX' ? 2 : name.startsWith('C') ? 1 : 0;
+            const swap = name === 'SWAP' || name === 'CSWAP';
+            const target = controls ? info.symbol.replace(/^C/, '') : info.symbol;
+            return (
+              <g key={opIndex} className="cursor-pointer" onClick={() => removeOperation(opIndex)}>
+                <title>{info.displayName} · Click to remove</title>
+                <path d={`M${x} ${Math.min(...ys)}V${Math.max(...ys)}`} stroke={LINK} strokeWidth={3} />
+                {ys.map((y, index) => (
+                  <g key={index} transform={`translate(${x} ${y})`}>
+                    <rect x={-22} y={-22} width={44} height={44} fill="transparent" />
+                    {isCurrentStep && <circle r={24} stroke="#ff996b" strokeWidth={2} fill="none" />}
+                    {index < controls ? (
+                      <circle r={8} fill={LINK} />
+                    ) : swap ? (
+                      <path d="M-12 -12L12 12M12 -12L-12 12" stroke={LINK} strokeWidth={4} />
+                    ) : name === 'CX' || name === 'CCX' ? (
+                      <>
+                        <circle r={20} fill={LINK} />
+                        <path d="M-12 0H12M0 -12V12" stroke="#241f30" strokeWidth={3} />
+                      </>
+                    ) : (
+                      <>
+                        <rect x={-20} y={-20} width={40} height={40} rx={8} fill={LINK} />
+                        <text textAnchor="middle" y={6} fill="#241f30" fontSize={17} fontWeight={650}>{target}</text>
+                      </>
+                    )}
+                  </g>
+                ))}
+              </g>
+            );
           } else if (op.type === 'measurement') {
             const qubits = op.measurement?.qubits || op.qubits;
             return qubits.map((q, idx) => {
@@ -318,7 +255,7 @@ export function CircuitBuilder() {
                     y={y - 20}
                     width={40}
                     height={40}
-                    rx={2}
+                    rx={8}
                     fill={MEAS.fill}
                   />
                   <path
@@ -356,7 +293,7 @@ export function CircuitBuilder() {
                   y1={y1}
                   x2={x}
                   y2={y2}
-                  stroke="#8d8d8d"
+                  stroke="#c2bbcf"
                   strokeWidth={1.5}
                   strokeDasharray="4,4"
                 />
@@ -370,15 +307,14 @@ export function CircuitBuilder() {
         {/* Empty state */}
         {operations.length === 0 && dropTarget === null && (
           <text
-            x={circuitWidth / 2 + 60}
+            x={circuitWidth / 2 + start}
             y={(nQubits * CELL_HEIGHT) / 2 + 20}
             textAnchor="middle"
             dominantBaseline="middle"
-            fill="#8d8d8d"
-            className="text-xs"
-            style={{ fontFamily: "'IBM Plex Sans', sans-serif" }}
+            fill="#c2bbcf"
+            className="text-sm"
           >
-            Drag gates here
+            Add a gate to start
           </text>
         )}
       </svg>

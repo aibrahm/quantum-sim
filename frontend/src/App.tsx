@@ -1,3 +1,4 @@
+import { Picker } from './components/Picker';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CircuitBuilder } from './components/CircuitBuilder/CircuitBuilder';
@@ -6,11 +7,11 @@ import { BlochSphere } from './components/Visualizations/BlochSphere';
 import { Histogram } from './components/Visualizations/Histogram';
 import { StateVector } from './components/Visualizations/StateVector';
 import { ControlPanel } from './components/ControlPanel';
-import { StepControl } from './components/StepControl';
 import { AlgorithmsPanel } from './components/Algorithms';
 import { ResearchPanel } from './components/Research';
 import { ToolsPanel } from './components/Tools';
-import { useCircuitStore } from './stores/circuitStore';
+import { ShotMap } from './components/Visualizations/ShotMap';
+import { bellPair, useCircuitStore } from './stores/circuitStore';
 import { healthCheck } from './api/client';
 
 type RightPanelMode = 'visualize' | 'algorithms' | 'research' | 'tools';
@@ -23,49 +24,66 @@ function BackendStatus() {
     retry: false,
   });
 
-  const state = status === 'success' ? 'ok' : status === 'error' ? 'err' : 'wait';
-
-  return (
-    <div className="flex items-center gap-2">
-      <span className={`status-dot ${state}`} />
-      <span className="text-xs text-gray-70">
-        {state === 'ok' ? 'Connected' : state === 'err' ? 'Offline' : 'Connecting'}
-      </span>
-    </div>
-  );
+  if (status === 'success') return null;
+  return <span role="status" className="text-sm">{status === 'error' ? 'Offline' : 'Connecting…'}</span>;
 }
 
 function App() {
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [rightPanelMode, setRightPanelMode] = useState<RightPanelMode>('visualize');
-  const [activeTab, setActiveTab] = useState<'histogram' | 'state' | 'bloch'>('histogram');
-  const { nQubits, result } = useCircuitStore();
+  const [activeTab, setActiveTab] = useState<'shots' | 'histogram' | 'state' | 'bloch'>('shots');
+  const { result, nQubits, operations, initialStates, setNQubits, addGate, resetExecution } = useCircuitStore();
+  const preset = initialStates.some(s => s !== '0') ? 'custom'
+    : !operations.length ? 'empty'
+    : operations === bellPair || (nQubits === 2 && JSON.stringify(operations) === JSON.stringify(bellPair)) ? 'bell'
+    : nQubits === 3 && operations.length === 3 && operations.every((op,i) =>
+        op.gate?.gate_name === (i ? 'CX' : 'H') && op.gate.qubits.join() === ['0','0,1','1,2'][i]) ? 'ghz'
+    : 'custom';
+
+  function loadExample(value: string) {
+    setNQubits(value === 'ghz' ? 3 : 2);
+    resetExecution();
+    if (value !== 'empty') {
+      addGate('H', [0]);
+      addGate('CX', [0, 1]);
+      if (value === 'ghz') addGate('CX', [1, 2]);
+    }
+    setPaletteOpen(false);
+    setRightPanelMode('visualize');
+    setActiveTab('shots');
+  }
 
   return (
-    <div className="min-h-screen font-sans text-gray-100">
+    <div className="simulator min-h-screen font-sans">
+      <div className="instrument">
       {/* Top bar */}
-      <header className="bg-white px-4 h-12 border-b border-line flex items-center justify-between">
-        <div className="flex items-baseline gap-3">
-          <h1 className="font-semibold text-sm leading-none">
-            Quantum Circuit Simulator
-          </h1>
-          <span className="text-xs text-gray-50 font-mono tabular-nums">
-            {nQubits} qubit{nQubits === 1 ? '' : 's'}
-          </span>
+      <header className="px-6 h-16 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <svg width="42" height="42" viewBox="-24 -24 48 48" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+            {Array.from({length: 10}, (_,i) => <ellipse key={i} rx="21" ry="8" transform={`rotate(${18*i})`} />)}
+          </svg>
+          <h1>Quantum Circuit Simulator</h1>
         </div>
 
         <div className="flex items-center gap-6">
-          {/* Mode tabs — Carbon text tabs, 2px blue underline */}
-          <nav className="flex h-12">
+          {/* Workspace views */}
+          <nav className="flex">
             {([
-              { id: 'visualize', label: 'Visualize' },
+              { id: 'visualize', label: 'Circuit' },
               { id: 'algorithms', label: 'Algorithms' },
               { id: 'research', label: 'QSVT' },
               { id: 'tools', label: 'Tools' },
             ] as const).map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setRightPanelMode(tab.id)}
-                className={`relative px-4 text-[13px] transition-colors duration-[70ms] ${
+                aria-pressed={rightPanelMode === tab.id}
+                onClick={() => {
+                  setRightPanelMode(tab.id);
+                  if (tab.id !== 'visualize') {
+                    document.getElementById('results')?.scrollIntoView();
+                  }
+                }}
+                className={`relative px-3 text-sm transition-colors duration-[70ms] ${
                   rightPanelMode === tab.id
                     ? 'text-gray-100 font-medium'
                     : 'text-gray-70 hover:text-gray-100'
@@ -73,7 +91,7 @@ function App() {
               >
                 {tab.label}
                 {rightPanelMode === tab.id && (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-blue-60" />
+                  <span className="absolute inset-x-0 bottom-0 h-px bg-current" />
                 )}
               </button>
             ))}
@@ -84,30 +102,41 @@ function App() {
         </div>
       </header>
 
-      <div className="flex h-[calc(100vh-48px)]">
-        {/* Left sidebar — gate palette */}
-        <aside className="w-56 bg-white border-r border-line overflow-y-auto">
-          <GatePalette />
+      <div className="workspace">
+        <div className="circuit-title">
+          <Picker label="Circuit example" value={preset} onChange={loadExample}
+            options={{
+              bell: 'Bell pair', ghz: 'GHZ state', empty: 'Empty circuit',
+              ...(preset === 'custom' ? { custom: 'Custom circuit' } : {}),
+            }} />
+          <span>{nQubits} qubits</span>
+        </div>
+        <aside className="gate-library">
+          <button className="palette-toggle" aria-expanded={paletteOpen} aria-controls="palette"
+            onClick={() => setPaletteOpen(!paletteOpen)}>
+            Qubits and gates <span aria-hidden="true">+</span>
+          </button>
+          <div id="palette" className={paletteOpen ? 'expanded' : ''}>
+            <GatePalette onAdd={() => setPaletteOpen(false)} />
+          </div>
         </aside>
 
         {/* Main content */}
-        <main className="flex-1 flex flex-col overflow-hidden bg-gray-10">
+        <main className="bench">
           {/* Circuit builder */}
-          <div className="flex-1 overflow-auto p-4">
+          <div className="circuit-stage">
             <CircuitBuilder />
           </div>
 
           {/* Control deck */}
-          <div className="border-t border-line bg-white px-4 py-3 space-y-3">
-            <ControlPanel />
-            <div className="border-t border-line pt-3">
-              <StepControl />
-            </div>
+          <div className="controls">
+            <ControlPanel onRun={() => setRightPanelMode('visualize')} />
           </div>
         </main>
 
-        {/* Right rail */}
-        <aside className="w-80 bg-white border-l border-line flex flex-col">
+      </div>
+      </div>
+        <aside id="results" className="readout">
           {rightPanelMode === 'algorithms' ? (
             <AlgorithmsPanel />
           ) : rightPanelMode === 'research' ? (
@@ -117,55 +146,38 @@ function App() {
           ) : (
             <>
               {/* Visualization tabs */}
-              <div className="flex border-b border-line">
-                {(['histogram', 'state', 'bloch'] as const).map((tab) => (
+              <div className="result-tabs flex gap-6">
+                {(['shots', 'histogram', 'state', 'bloch'] as const).map((tab) => (
                   <button
                     key={tab}
+                    aria-pressed={activeTab === tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`relative flex-1 px-3 py-2.5 text-[13px] transition-colors duration-[70ms] ${
+                    className={`relative py-3 text-sm transition-colors duration-[70ms] ${
                       activeTab === tab
                         ? 'text-gray-100 font-medium'
                         : 'text-gray-70 hover:text-gray-100'
                     }`}
                   >
-                    {tab === 'histogram' ? 'Histogram' : tab === 'state' ? 'State' : 'Bloch'}
+                    {tab === 'shots' ? 'Shots' : tab === 'histogram' ? 'Histogram' : tab === 'state' ? 'State' : 'Bloch'}
                     {activeTab === tab && (
-                      <span className="absolute inset-x-0 bottom-0 h-[2px] bg-blue-60" />
+                      <span className="absolute inset-x-0 bottom-0 h-px bg-current" />
                     )}
                   </button>
                 ))}
               </div>
 
               {/* Visualization content */}
-              <div className="flex-1 overflow-auto p-4">
+              <div className="plots">
+                {activeTab === 'shots' && <ShotMap />}
                 {activeTab === 'histogram' && <Histogram />}
                 {activeTab === 'state' && <StateVector />}
                 {activeTab === 'bloch' && <BlochSphere />}
               </div>
 
-              {/* Results */}
-              {result && (
-                <div className="border-t border-line p-4">
-                  <div className="field-label mb-2">Results</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="stat p-2">
-                      <div className="text-[11px] text-gray-50">Shots</div>
-                      <div className="font-mono text-[13px] tabular-nums">{result.shots}</div>
-                    </div>
-                    <div className="stat p-2">
-                      <div className="text-[11px] text-gray-50">Time</div>
-                      <div className="font-mono text-[13px] tabular-nums">
-                        {result.execution_time_ms.toFixed(1)}
-                        <span className="text-gray-50 text-[11px] ml-0.5">ms</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+              {result && <p className="run-summary">{result.shots.toLocaleString()} shots in {result.execution_time_ms.toFixed(1)} ms</p>}
             </>
           )}
         </aside>
-      </div>
     </div>
   );
 }

@@ -9,11 +9,9 @@
 
 A quantum circuit simulator with a Python/FastAPI backend and React/TypeScript/Three.js frontend.
 
-![Demo: build a circuit, run it, inspect histogram, amplitudes, and Bloch sphere](docs/screenshots/demo.gif)
+The simulator opens with a Bell pair. Press **Run** to sample the circuit 1,024 times. Each dot in **Shots** represents one measurement, grouped by outcome. The ring at the end of each wire shows how often that qubit measured 1.
 
-| Bell state, 1024 shots in a few ms | Live WebSocket step-through | VQE finds the H2 ground state to 0.000 mHa |
-|---|---|---|
-| ![Bell histogram](docs/screenshots/bell-histogram.png) | ![Step-through](docs/screenshots/step-through.png) | ![VQE](docs/screenshots/vqe-h2.png) |
+![Bell circuit before and after a run, followed by the histogram and state amplitudes](docs/screenshots/demo.gif)
 
 All quantum operations are implemented from scratch using NumPy. No Qiskit or external quantum libraries.
 
@@ -42,9 +40,21 @@ All quantum operations are implemented from scratch using NumPy. No Qiskit or ex
 
 ## Gallery
 
-| Bloch sphere (Three.js) | QSVT research panel | State vector amplitudes |
-|---|---|---|
-| ![Bloch sphere](docs/screenshots/bloch-sphere.png) | ![QSVT panel](docs/screenshots/qsvt.png) | ![State amplitudes](docs/screenshots/state-amplitudes.png) |
+| Bell pair measurements | Histogram |
+|---|---|
+| ![Orange and violet dots grouped by 00 and 11](docs/screenshots/bell-shots.png) | ![Counts for the two Bell outcomes](docs/screenshots/bell-histogram.png) |
+| **Step through the first gate** | **Final state amplitudes** |
+| ![State after applying Hadamard to the first qubit](docs/screenshots/step-through.png) | ![Equal amplitudes for 00 and 11 after the controlled X gate](docs/screenshots/state-amplitudes.png) |
+| **Hydrogen ground state** | **QSVT research panel** |
+| ![VQE energy convergence for H₂](docs/screenshots/vqe-h2.png) | ![Quantum singular value transformation demo and reference](docs/screenshots/qsvt.png) |
+
+<details>
+<summary>Mobile layout and Bloch sphere</summary>
+
+<img src="docs/screenshots/mobile.png" alt="Bell pair circuit and shot counts on a phone" width="300" />
+<img src="docs/screenshots/bloch-sphere.png" alt="Bloch sphere showing the reduced state of one qubit of a Bell pair at the origin" width="332" />
+
+</details>
 
 ## Quick Start
 

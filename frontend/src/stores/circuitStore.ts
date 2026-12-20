@@ -108,12 +108,17 @@ function initStateToOps(qubit: number, state: QubitInitState): CircuitOperation[
   }
 }
 
+export const bellPair: CircuitOperation[] = [
+  { type: 'gate', gate: { gate_name: 'H', qubits: [0], params: [] }, qubits: [0] },
+  { type: 'gate', gate: { gate_name: 'CX', qubits: [0, 1], params: [] }, qubits: [0, 1] },
+];
+
 const initialState = {
   circuitId: null,
   nQubits: 2,
   nClassical: 2,
   name: 'circuit',
-  operations: [],
+  operations: bellPair,
   initialStates: ['0', '0'] as QubitInitState[],
   executionState: 'idle' as const,
   currentStep: 0,
@@ -135,6 +140,7 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
   setCircuitId: (id) => set({ circuitId: id }),
 
   setNQubits: (n) => set({
+    result: null, circuitId: null,
     nQubits: n,
     nClassical: n,
     operations: [],
@@ -148,18 +154,21 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
   setName: (name) => set({ name }),
 
   addOperation: (op) => set((state) => ({
+    result: null, circuitId: null,
     operations: [...state.operations, op],
   })),
 
   removeOperation: (index) => set((state) => ({
+    result: null, circuitId: null,
     operations: state.operations.filter((_, i) => i !== index),
   })),
 
   updateOperation: (index, op) => set((state) => ({
+    result: null, circuitId: null,
     operations: state.operations.map((o, i) => i === index ? op : o),
   })),
 
-  clearOperations: () => set({ operations: [] }),
+  clearOperations: () => set({ operations: [], result: null, circuitId: null }),
 
   loadCircuit: (circuit) => set({
     circuitId: circuit.id,
@@ -177,7 +186,7 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
   setInitialState: (qubit, state) => set((s) => {
     const newStates = [...s.initialStates];
     newStates[qubit] = state;
-    return { initialStates: newStates };
+    return { initialStates: newStates, result: null, circuitId: null };
   }),
 
   addGate: (gate, qubits, params = []) => {

@@ -1,6 +1,6 @@
 import { useRef, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Line, Text, Sphere } from '@react-three/drei';
+import { OrbitControls, Line, Html, Sphere } from '@react-three/drei';
 import * as THREE from 'three';
 import { useCircuitStore } from '../../stores/circuitStore';
 
@@ -98,13 +98,11 @@ function BlochSphereGeometry() {
           color="#8d8d8d"
           lineWidth={1}
         />
-        <Text
+        <Html center className="text-sm pointer-events-none"
           position={[1.4, 0, 0]}
-          fontSize={0.12}
-          color="#525252"
         >
           X
-        </Text>
+        </Html>
 
         {/* Y axis */}
         <Line
@@ -112,13 +110,11 @@ function BlochSphereGeometry() {
           color="#8d8d8d"
           lineWidth={1}
         />
-        <Text
+        <Html center className="text-sm pointer-events-none"
           position={[0, 0, 1.4]}
-          fontSize={0.12}
-          color="#525252"
         >
           Y
-        </Text>
+        </Html>
 
         {/* Z axis */}
         <Line
@@ -126,20 +122,16 @@ function BlochSphereGeometry() {
           color="#8d8d8d"
           lineWidth={1}
         />
-        <Text
+        <Html center className="text-sm pointer-events-none"
           position={[0, 1.4, 0]}
-          fontSize={0.12}
-          color="#161616"
         >
           |0⟩
-        </Text>
-        <Text
+        </Html>
+        <Html center className="text-sm pointer-events-none"
           position={[0, -1.4, 0]}
-          fontSize={0.12}
-          color="#161616"
         >
           |1⟩
-        </Text>
+        </Html>
       </group>
 
       {/* State vector */}

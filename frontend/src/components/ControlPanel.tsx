@@ -1,8 +1,13 @@
+import { Picker } from './Picker';
+import { ChevronDown } from 'lucide-react';
+import { useState } from 'react';
+import { StepControl } from './StepControl';
 import { useMutation } from '@tanstack/react-query';
 import { useCircuitStore } from '../stores/circuitStore';
 import { createCircuit, runCircuit, exportOpenQASM, getStateVector } from '../api/client';
 
-export function ControlPanel() {
+export function ControlPanel({ onRun }: { onRun: () => void }) {
+  const [expanded, setExpanded] = useState(false);
   const {
     nQubits,
     name,
@@ -50,6 +55,7 @@ export function ControlPanel() {
     },
     onSuccess: ({ result, stateVector }) => {
       setResult(result);
+      onRun();
 
       if (stateVector) {
         setAmplitudes(stateVector.amplitudes_real, stateVector.amplitudes_imag);
@@ -103,9 +109,7 @@ export function ControlPanel() {
   };
 
   return (
-    <div className="flex items-center justify-between gap-4 text-xs">
-      {/* Left: Run controls */}
-      <div className="flex items-center gap-2">
+    <div className="run-bar">
         <button
           onClick={handleRun}
           disabled={runMutation.isPending || operations.length === 0}
@@ -114,75 +118,62 @@ export function ControlPanel() {
           {runMutation.isPending ? 'Running…' : 'Run'}
         </button>
 
-        <button
-          onClick={handleReset}
-          className="btn-secondary px-3 py-2"
-          title="Reset"
-        >
-          Reset
-        </button>
+      <label className="flex items-center gap-2">
+        <span className="field-label">Shots</span>
+        <Picker label="Shots" value={String(shots)} onChange={v => setShots(Number(v))}
+          options={{ 100: '100', 1024: '1,024', 4096: '4,096', 10000: '10,000' }} />
+      </label>
 
-        <button
-          onClick={handleClear}
-          className="btn-danger px-3 py-2"
-          title="Clear"
-        >
-          Clear
-        </button>
-      </div>
+      <button className="toggle-options" aria-expanded={expanded} aria-controls="run-options"
+        onClick={() => setExpanded(!expanded)}>
+        Options <ChevronDown size={16} aria-hidden />
+      </button>
+      <div id="run-options" className="stepping" hidden={!expanded}>
+        <div className="run-options flex items-center gap-3">
+          <label className="flex items-center gap-2">
+            <span className="field-label">Mode</span>
+            <Picker label="Mode" value={mode}
+              onChange={v => setMode(v === 'statevector' ? v : 'density_matrix')}
+              options={{ statevector: 'State vector', density_matrix: 'Density matrix' }} />
+          </label>
 
-      {/* Center: Settings */}
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2">
-          <span className="field-label">Shots</span>
-          <select
-            value={shots}
-            onChange={(e) => setShots(parseInt(e.target.value))}
-            className="px-2 py-1 text-[12px]"
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={recordSnapshots}
+              onChange={(e) => setRecordSnapshots(e.target.checked)}
+              className="w-4 h-4"
+            />
+            <span className="field-label">Snapshots</span>
+          </label>
+          <button
+            onClick={handleReset}
+            className="btn-secondary px-3 py-2"
+            title="Reset"
           >
-            <option value={100}>100</option>
-            <option value={1024}>1024</option>
-            <option value={4096}>4096</option>
-            <option value={10000}>10000</option>
-          </select>
-        </div>
+            Reset
+          </button>
 
-        <div className="flex items-center gap-2">
-          <span className="field-label">Mode</span>
-          <select
-            value={mode}
-            onChange={(e) => setMode(e.target.value as 'statevector' | 'density_matrix')}
-            className="px-2 py-1 text-[12px]"
+          <button
+            onClick={handleClear}
+            className="btn-danger px-3 py-2"
+            title="Clear"
           >
-            <option value="statevector">State vector</option>
-            <option value="density_matrix">Density matrix</option>
-          </select>
+            Clear
+          </button>
+          <button
+            onClick={() => exportMutation.mutate()}
+            disabled={exportMutation.isPending || operations.length === 0}
+            className="btn-secondary px-3 py-2"
+          >
+            QASM
+          </button>
+
+          <span className="text-gray-70 tabular-nums">
+            {operations.length} op{operations.length === 1 ? '' : 's'}
+          </span>
         </div>
-
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={recordSnapshots}
-            onChange={(e) => setRecordSnapshots(e.target.checked)}
-            className="w-3 h-3"
-          />
-          <span className="field-label">Snapshots</span>
-        </label>
-      </div>
-
-      {/* Right: Export + op counter */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => exportMutation.mutate()}
-          disabled={exportMutation.isPending || operations.length === 0}
-          className="btn-secondary px-3 py-2"
-        >
-          QASM
-        </button>
-
-        <span className="text-gray-70 font-mono tabular-nums">
-          {operations.length} op{operations.length === 1 ? '' : 's'}
-        </span>
+        <StepControl />
       </div>
     </div>
   );

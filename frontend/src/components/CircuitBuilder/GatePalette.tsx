@@ -1,3 +1,4 @@
+import { Picker } from '../Picker';
 import { useState } from 'react';
 import { GATE_CATEGORIES, GATE_FAMILIES, GATE_INFO, type GateName } from '../../types';
 import { useCircuitStore, type QubitInitState } from '../../stores/circuitStore';
@@ -9,7 +10,7 @@ const INIT_STATES: { value: QubitInitState; label: string }[] = [
   { value: '-', label: '|−⟩' },
 ];
 
-export function GatePalette() {
+export function GatePalette({ onAdd }: { onAdd: () => void }) {
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
     new Set(['basic', 'controlled'])
   );
@@ -54,6 +55,7 @@ export function GatePalette() {
     if (!selectedGate) return;
     addGate(selectedGate, targetQubits, params);
     setSelectedGate(null);
+    onAdd();
   };
 
   const handleAddMeasurement = () => {
@@ -68,7 +70,7 @@ export function GatePalette() {
   };
 
   return (
-    <div className="p-3 text-xs">
+    <div className="p-3 text-sm">
       {/* Qubit count control */}
       <div className="mb-3">
         <div className="field-label mb-2">Qubits</div>
@@ -80,7 +82,7 @@ export function GatePalette() {
           >
             −
           </button>
-          <span className="panel flex-1 h-8 flex items-center justify-center text-sm font-mono tabular-nums">
+          <span className="flex-1 h-8 flex items-center justify-center text-sm tabular-nums">
             {nQubits}
           </span>
           <button
@@ -99,13 +101,13 @@ export function GatePalette() {
         <div className="space-y-1">
           {Array.from({ length: nQubits }, (_, i) => (
             <div key={i} className="flex items-center gap-2">
-              <span className="text-gray-70 w-7 font-mono tabular-nums">q{i}</span>
-              <div className="flex flex-1 border border-line rounded-[2px] overflow-hidden">
+              <span className="text-gray-70 w-7 tabular-nums">q{i}</span>
+              <div className="flex flex-1 border border-line rounded overflow-hidden">
                 {INIT_STATES.map(({ value, label }) => (
                   <button
                     key={value}
                     onClick={() => setInitialState(i, value)}
-                    className={`flex-1 py-1 text-[11px] font-mono transition-colors duration-[70ms] ${
+                    className={`flex-1 py-1 text-sm transition-colors duration-[70ms] ${
                       initialStates[i] === value
                         ? 'bg-blue-10 text-blue-60 font-medium'
                         : 'bg-white text-gray-70 hover:bg-gray-10'
@@ -121,22 +123,22 @@ export function GatePalette() {
       </div>
 
       {/* Drag hint */}
-      <div className="text-[11px] text-gray-50 mb-2">Drag gates to the circuit</div>
+
 
       {/* Gate categories */}
       <div className="space-y-2">
         {Object.entries(GATE_CATEGORIES).map(([key, category]) => (
-          <div key={key} className="panel overflow-hidden">
+          <div key={key} className="mt-4">
             <button
               onClick={() => toggleCategory(key)}
-              className="w-full flex items-center justify-between px-2 py-1.5 text-left hover:bg-gray-10 transition-colors duration-[70ms]"
+              className="w-full flex items-center justify-between py-2 text-left hover:bg-gray-10 transition-colors duration-[70ms]"
             >
               <span className="field-label">{category.name}</span>
               <span className="text-gray-50">{expandedCategories.has(key) ? '−' : '+'}</span>
             </button>
 
             {expandedCategories.has(key) && (
-              <div className="p-2 grid grid-cols-4 gap-1 border-t border-line">
+              <div className="py-2 grid grid-cols-4 gap-2">
                 {category.gates.map((gate) => {
                   const info = GATE_INFO[gate];
                   const fam = GATE_FAMILIES[info.family];
@@ -148,11 +150,11 @@ export function GatePalette() {
                       onDragStart={(e) => handleDragStart(e, gate)}
                       onClick={() => handleGateClick(gate)}
                       title={`${info.description} (drag to circuit)`}
-                      className="aspect-square flex items-center justify-center text-[11px] font-mono font-medium rounded-[2px] cursor-grab active:cursor-grabbing transition-[filter] duration-[70ms] hover:brightness-95"
+                      className="aspect-square flex items-center justify-center text-sm font-medium rounded cursor-grab active:cursor-grabbing transition-[filter] duration-[70ms] hover:brightness-95"
                       style={{
                         background: fam.fill,
                         color: fam.text,
-                        outline: isSelected ? '2px solid #0f62fe' : 'none',
+                        outline: isSelected ? '2px solid var(--interactive)' : undefined,
                         outlineOffset: 1,
                       }}
                     >
@@ -166,29 +168,14 @@ export function GatePalette() {
         ))}
       </div>
 
-      {/* Family legend */}
-      <div className="mt-3">
-        <div className="field-label mb-1.5">Gate families</div>
-        <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-          {Object.entries(GATE_FAMILIES).map(([key, fam]) => (
-            <div key={key} className="flex items-center gap-1.5">
-              <span
-                className="w-2.5 h-2.5 rounded-[1px] shrink-0"
-                style={{ background: fam.fill }}
-              />
-              <span className="text-[11px] text-gray-70">{fam.label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Selected gate configuration */}
       {selectedGate && (
-        <div className="mt-3 p-2 panel">
+        <div className="mt-3 p-2 panel" key={selectedGate}
+          ref={node => node?.scrollIntoView({ block: 'nearest' })}>
           <div className="text-[13px] font-semibold mb-1">
             {GATE_INFO[selectedGate].displayName}
           </div>
-          <div className="text-gray-50 mb-2 text-[11px]">
+          <div className="text-gray-50 mb-2 text-sm">
             {GATE_INFO[selectedGate].description}
           </div>
 
@@ -201,21 +188,13 @@ export function GatePalette() {
                     ? 'Control'
                     : `q${idx}`}
                 </span>
-                <select
-                  value={q}
-                  onChange={(e) => {
+                <Picker light label={`Gate qubit ${idx + 1}`} value={String(q)}
+                  options={Object.fromEntries(Array.from({ length: nQubits }, (_, i) => [i, `q${i}`]))}
+                  onChange={value => {
                     const next = [...targetQubits];
-                    next[idx] = parseInt(e.target.value);
+                    next[idx] = Number(value);
                     setTargetQubits(next);
-                  }}
-                  className="flex-1 px-1 py-0.5"
-                >
-                  {Array.from({ length: nQubits }, (_, i) => (
-                    <option key={i} value={i}>
-                      q{i}
-                    </option>
-                  ))}
-                </select>
+                  }} />
               </div>
             ))}
           </div>
@@ -241,7 +220,7 @@ export function GatePalette() {
                     }}
                     className="flex-1"
                   />
-                  <span className="w-10 text-right font-mono tabular-nums">
+                  <span className="w-10 text-right tabular-nums">
                     {(p / Math.PI).toFixed(2)}π
                   </span>
                 </div>
