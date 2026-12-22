@@ -9,6 +9,8 @@
 
 A quantum circuit simulator with a Python/FastAPI backend and React/TypeScript/Three.js frontend.
 
+[Try the browser demo](https://abdelrahmanibrm.com/quantum/index.html) to experiment with two or three qubits using H, X, Z and CX. The demo computes amplitudes and samples outcomes locally. The full gate library, step-through, Bloch sphere and algorithms use the Python backend described below.
+
 The simulator opens with a Bell pair. Press **Run** to sample the circuit 1,024 times. Each dot in **Shots** represents one measurement, grouped by outcome. The ring at the end of each wire shows how often that qubit measured 1.
 
 ![Bell circuit before and after a run, followed by the histogram and state amplitudes](docs/screenshots/demo.gif)

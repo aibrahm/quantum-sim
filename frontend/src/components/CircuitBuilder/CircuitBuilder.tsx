@@ -21,6 +21,36 @@ export function CircuitBuilder() {
   const [dropTarget, setDropTarget] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
+  const [undo, setUndo] = useState<{
+    before: typeof operations;
+    after: typeof operations;
+    label: string;
+    index: number;
+  } | null>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
+
+  function action(index: number) {
+    const op = operations[index];
+    const label = op.gate?.gate_name ?? op.type;
+    const remove = () => {
+      removeOperation(index);
+      setUndo({ before: operations, after: useCircuitStore.getState().operations, label, index });
+      requestAnimationFrame(() => undoButton.current?.focus({ preventScroll: true }));
+    };
+    return {
+      role: 'button',
+      tabIndex: 0,
+      className: 'cursor-pointer',
+      'aria-label': `Remove ${label} on ${op.qubits.map(q => 'q' + q).join(', ')}`,
+      onClick: remove,
+      onKeyDown: (event: React.KeyboardEvent) => {
+        if (event.repeat || !['Enter', ' ', 'Delete'].includes(event.key)) return;
+        event.preventDefault();
+        remove();
+      },
+    };
+  }
+
   const [width, setWidth] = useState(320);
   useEffect(() => {
     const container = svgRef.current!.parentElement!;
@@ -67,7 +97,7 @@ export function CircuitBuilder() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const gateName = e.dataTransfer.getData('gate') as GateName;
-    if (!gateName) return;
+    if (!gateName || !Object.prototype.hasOwnProperty.call(GATE_INFO, gateName) || import.meta.env.MODE === 'demo') return;
 
     const info = GATE_INFO[gateName];
     const targetQubit = getQubitFromY(e.clientY);
@@ -89,6 +119,7 @@ export function CircuitBuilder() {
   };
 
   return (
+    <>
     <div
       className={`circuit-area rounded-[2px] border p-4 overflow-auto transition-colors duration-[70ms] ${
         dropTarget !== null ? 'border-blue-60' : 'border-line'
@@ -159,8 +190,7 @@ export function CircuitBuilder() {
               return (
                 <g
                   key={`op-${opIndex}`}
-                  className="cursor-pointer"
-                  onClick={() => removeOperation(opIndex)}
+                  {...action(opIndex)}
                 >
                   {isCurrentStep && (
                     <rect
@@ -214,7 +244,7 @@ export function CircuitBuilder() {
             const swap = name === 'SWAP' || name === 'CSWAP';
             const target = controls ? info.symbol.replace(/^C/, '') : info.symbol;
             return (
-              <g key={opIndex} className="cursor-pointer" onClick={() => removeOperation(opIndex)}>
+              <g key={opIndex} {...action(opIndex)}>
                 <title>{info.displayName} · Click to remove</title>
                 <path d={`M${x} ${Math.min(...ys)}V${Math.max(...ys)}`} stroke={LINK} strokeWidth={3} />
                 {ys.map((y, index) => (
@@ -247,8 +277,7 @@ export function CircuitBuilder() {
               return (
                 <g
                   key={`op-${opIndex}-m-${idx}`}
-                  className="cursor-pointer"
-                  onClick={() => removeOperation(opIndex)}
+                  {...action(opIndex)}
                 >
                   <rect
                     x={x - 20}
@@ -285,8 +314,7 @@ export function CircuitBuilder() {
             return (
               <g
                 key={`op-${opIndex}`}
-                className="cursor-pointer"
-                onClick={() => removeOperation(opIndex)}
+                {...action(opIndex)}
               >
                 <line
                   x1={x}
@@ -319,5 +347,16 @@ export function CircuitBuilder() {
         )}
       </svg>
     </div>
+    {undo && undo.after === operations && (
+      <div className="gate-undo">
+        <span role="status">{undo.label} removed</span>
+        <button ref={undoButton} onClick={() => {
+          useCircuitStore.setState({ operations: undo.before, result: null, circuitId: null });
+          setUndo(null);
+          requestAnimationFrame(() => svgRef.current?.querySelectorAll<SVGGElement>('[role="button"]')[undo.index]?.focus());
+        }}>Undo</button>
+      </div>
+    )}
+    </>
   );
 }

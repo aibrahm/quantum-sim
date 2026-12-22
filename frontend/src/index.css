@@ -241,7 +241,22 @@ input[type='checkbox'] {
   background: radial-gradient(circle, #443d51 .8px,transparent 1px) center/20px 20px;
 }
 .circuit-area svg text { font-family: inherit !important; }
-.circuit-area svg .cursor-pointer:hover { opacity: .74; }
+@media (hover: hover) {
+  .circuit-area svg .cursor-pointer:hover { opacity: .8; }
+  .demo-link:hover, .gate-undo button:hover { text-decoration: underline; }
+}
+.circuit-area g[role=button]:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
+.gate-undo { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.gate-undo button { min-height: 44px; padding-inline: 8px; color: var(--orange); }
+.demo-link { text-underline-offset: 4px; color: var(--orange); font-size: 14px; display: inline-flex; align-items: center; min-height: 44px; }
+#palette > .quick-gates { grid-template-columns: repeat(auto-fit, minmax(min(260px,100%),1fr)); gap: 12px; }
+.quick-gates button { min-width: 44px; padding-inline: 8px; background: #ece4f5; border-radius: 6px; }
+.quick-gates button:hover { background: #decef1; }
+@media (prefers-reduced-motion:no-preference) {
+  .gate-undo { animation: reveal 140ms ease-out; }
+  .circuit-area g[role=button] { transition: opacity 120ms ease-out; }
+  .circuit-area circle[pathLength] { transition: stroke-dasharray 200ms ease-out; }
+}
 .controls { font-size: 14px; padding-top: 16px; }
 .controls > div { font-size: inherit; }
 .controls :is(.btn-secondary,.btn-danger,.field-label,.text-gray-70) { background: none; color: #dad3e3; border: none; }

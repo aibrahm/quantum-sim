@@ -1,3 +1,4 @@
+import { BrowserControls, BrowserPalette } from './components/BrowserCircuit';
 import { Picker } from './components/Picker';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -13,6 +14,9 @@ import { ToolsPanel } from './components/Tools';
 import { ShotMap } from './components/Visualizations/ShotMap';
 import { bellPair, useCircuitStore } from './stores/circuitStore';
 import { healthCheck } from './api/client';
+
+const demo = import.meta.env.MODE === 'demo';
+const Palette = demo ? BrowserPalette : GatePalette;
 
 type RightPanelMode = 'visualize' | 'algorithms' | 'research' | 'tools';
 
@@ -67,6 +71,7 @@ function App() {
 
         <div className="flex items-center gap-6">
           {/* Workspace views */}
+          {demo ? <a className="demo-link" href="https://github.com/aibrahm/quantum-sim">Browser demo · Full project on GitHub</a> : <>
           <nav className="flex">
             {([
               { id: 'visualize', label: 'Circuit' },
@@ -98,7 +103,7 @@ function App() {
           </nav>
 
           {/* Backend status */}
-          <BackendStatus />
+          <BackendStatus /></>}
         </div>
       </header>
 
@@ -117,7 +122,7 @@ function App() {
             Qubits and gates <span aria-hidden="true">+</span>
           </button>
           <div id="palette" className={paletteOpen ? 'expanded' : ''}>
-            <GatePalette onAdd={() => setPaletteOpen(false)} />
+            <Palette onAdd={() => setPaletteOpen(false)} />
           </div>
         </aside>
 
@@ -130,24 +135,24 @@ function App() {
 
           {/* Control deck */}
           <div className="controls">
-            <ControlPanel onRun={() => setRightPanelMode('visualize')} />
+            {demo ? <BrowserControls /> : <ControlPanel onRun={() => setRightPanelMode('visualize')} />}
           </div>
         </main>
 
       </div>
       </div>
         <aside id="results" className="readout">
-          {rightPanelMode === 'algorithms' ? (
+          {!demo && rightPanelMode === 'algorithms' ? (
             <AlgorithmsPanel />
-          ) : rightPanelMode === 'research' ? (
+          ) : !demo && rightPanelMode === 'research' ? (
             <ResearchPanel />
-          ) : rightPanelMode === 'tools' ? (
+          ) : !demo && rightPanelMode === 'tools' ? (
             <ToolsPanel />
           ) : (
             <>
               {/* Visualization tabs */}
               <div className="result-tabs flex gap-6">
-                {(['shots', 'histogram', 'state', 'bloch'] as const).map((tab) => (
+                {(['shots', 'histogram', 'state', 'bloch'] as const).filter(tab => !demo || tab !== 'bloch').map((tab) => (
                   <button
                     key={tab}
                     aria-pressed={activeTab === tab}
@@ -168,10 +173,10 @@ function App() {
 
               {/* Visualization content */}
               <div className="plots">
-                {activeTab === 'shots' && <ShotMap />}
-                {activeTab === 'histogram' && <Histogram />}
-                {activeTab === 'state' && <StateVector />}
-                {activeTab === 'bloch' && <BlochSphere />}
+                {(activeTab === 'shots' || (demo && !result)) && <ShotMap />}
+                {(!demo || result) && activeTab === 'histogram' && <Histogram />}
+                {(!demo || result) && activeTab === 'state' && <StateVector />}
+                {!demo && activeTab === 'bloch' && <BlochSphere />}
               </div>
 
               {result && <p className="run-summary">{result.shots.toLocaleString()} shots in {result.execution_time_ms.toFixed(1)} ms</p>}
