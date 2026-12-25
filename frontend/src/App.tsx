@@ -1,4 +1,5 @@
-import { BrowserControls, BrowserPalette } from './components/BrowserCircuit';
+import { Github } from "lucide-react";
+import { Prediction, BrowserControls, BrowserPalette } from './components/BrowserCircuit';
 import { Picker } from './components/Picker';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -71,7 +72,7 @@ function App() {
 
         <div className="flex items-center gap-6">
           {/* Workspace views */}
-          {demo ? <a className="demo-link" href="https://github.com/aibrahm/quantum-sim">Browser demo · Full project on GitHub</a> : <>
+          {demo ? <a className="demo-link" aria-label="Source code on GitHub" href="https://github.com/aibrahm/quantum-sim"><Github size={20} aria-hidden="true" /><span>GitHub</span></a> : <>
           <nav className="flex">
             {([
               { id: 'visualize', label: 'Circuit' },
@@ -90,7 +91,7 @@ function App() {
                 }}
                 className={`relative px-3 text-sm transition-colors duration-[70ms] ${
                   rightPanelMode === tab.id
-                    ? 'text-gray-100 font-medium'
+                    ? 'text-gray-100'
                     : 'text-gray-70 hover:text-gray-100'
                 }`}
               >
@@ -148,7 +149,7 @@ function App() {
             <ResearchPanel />
           ) : !demo && rightPanelMode === 'tools' ? (
             <ToolsPanel />
-          ) : (
+          ) : demo && !result ? <Prediction /> : (
             <>
               {/* Visualization tabs */}
               <div className="result-tabs flex gap-6">
@@ -159,7 +160,7 @@ function App() {
                     onClick={() => setActiveTab(tab)}
                     className={`relative py-3 text-sm transition-colors duration-[70ms] ${
                       activeTab === tab
-                        ? 'text-gray-100 font-medium'
+                        ? 'text-gray-100'
                         : 'text-gray-70 hover:text-gray-100'
                     }`}
                   >
@@ -173,9 +174,9 @@ function App() {
 
               {/* Visualization content */}
               <div className="plots">
-                {(activeTab === 'shots' || (demo && !result)) && <ShotMap />}
-                {(!demo || result) && activeTab === 'histogram' && <Histogram />}
-                {(!demo || result) && activeTab === 'state' && <StateVector />}
+                {activeTab === 'shots' && <ShotMap />}
+                {activeTab === 'histogram' && <Histogram />}
+                {activeTab === 'state' && <StateVector />}
                 {!demo && activeTab === 'bloch' && <BlochSphere />}
               </div>
 

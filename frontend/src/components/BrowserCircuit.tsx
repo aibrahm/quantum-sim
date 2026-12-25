@@ -2,9 +2,7 @@ import { useCircuitStore } from '../stores/circuitStore';
 import { Picker } from './Picker';
 
 // All gates in the browser palette have real matrices. Bit zero is the rightmost bit.
-export function runBrowserCircuit() {
-  const { nQubits, shots, operations, setAmplitudes, setResult, setProbabilities } = useCircuitStore.getState();
-  const start = performance.now();
+function circuitState({ nQubits, operations }: ReturnType<typeof useCircuitStore.getState>) {
   const amplitudes: number[] = Array(2 ** nQubits).fill(0);
   amplitudes[0] = 1;
   for (const { gate } of operations) {
@@ -27,6 +25,27 @@ export function runBrowserCircuit() {
     }
   }
   const probabilities = amplitudes.map(a => a * a);
+  return { nQubits, amplitudes, probabilities };
+}
+
+export function Prediction() {
+  const { nQubits, probabilities } = circuitState(useCircuitStore());
+  return <figure className="prediction">
+    <figcaption>Expected probabilities</figcaption>
+    {probabilities.map((p, i) => p > 1e-12 && (
+      <div key={i}>
+        <code>|{i.toString(2).padStart(nQubits, '0')}⟩</code>
+        <span aria-hidden="true"><i style={{width: `${100 * p}%`}} /></span>
+        <strong>{Number((100 * p).toFixed(3))}%</strong>
+      </div>
+    ))}
+  </figure>;
+}
+
+export function runBrowserCircuit() {
+  const { shots, setAmplitudes, setResult, setProbabilities } = useCircuitStore.getState();
+  const start = performance.now();
+  const { nQubits, amplitudes, probabilities } = circuitState(useCircuitStore.getState());
   const counts: Record<string, number> = {};
   for (let shot = 0; shot < shots; shot++) {
     let draw = Math.random();
