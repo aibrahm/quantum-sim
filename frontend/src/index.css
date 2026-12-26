@@ -1,10 +1,31 @@
 @font-face {
-  font-family: "Space Grotesk";
-  src: url("/fonts/space.woff2") format("woff2");
-  font-weight: 300 700;
+  font-family: "TeX Gyre Heros";
+  src: local("Helvetica"), url("/fonts/texgyreheros-regular.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
   font-display: swap;
 }
-
+@font-face {
+  font-family: "TeX Gyre Heros";
+  src: local("Helvetica-Bold"), url("/fonts/texgyreheros-bold.otf") format("opentype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "TeX Gyre Heros";
+  src: local("Helvetica-Oblique"), url("/fonts/texgyreheros-italic.otf") format("opentype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "TeX Gyre Heros";
+  src: local("Helvetica-BoldOblique"), url("/fonts/texgyreheros-bolditalic.otf") format("opentype");
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -23,7 +44,7 @@
   --interactive-hover: #4b2d7b;
   --danger: #da1e28;
 
-  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-family: "Helvetica Neue", "TeX Gyre Heros", Arial, sans-serif;
   line-height: 1.45;
   font-weight: 400;
   color-scheme: light;
@@ -413,4 +434,221 @@ input[type='checkbox'] {
   .demo-link { width: 40px; justify-content: center; }
   .demo-link span { display: none; }
   .prediction { font-size: 14px; }
+}
+.readout > .trace:only-child { height:auto; overflow:visible }
+.trace { margin: 8px 0 30px; font-variant-numeric:tabular-nums }
+.trace-tools { display:flex; flex-wrap:wrap; gap:12px 28px; align-items:center; margin-bottom:24px }
+.trace-tools label { display:grid; flex:1 1 130px; gap:6px }
+.trace input {width:100%;accent-color:var(--interactive)}
+.trace button {text-decoration:underline;text-underline-offset:4px;min-height:40px}
+.trace textarea {display:block;width:100%;background:transparent;padding:12px;border:1px solid;font-family:monospace}
+.wave {display:grid;grid-template-columns:1fr 3fr 1fr 1fr 1fr;text-align:right;gap:12px;padding-block:5px}
+.wave>*:first-child{text-align:left}
+.wave:first-of-type { font-weight:500 }
+.signed {position:relative;text-align:center;padding-bottom:6px}
+.signed i {position:absolute;bottom:0;height:4px}
+@media(max-width:600px){.wave{font-size:13px;gap:4px;grid-template-columns:1fr 1.65fr 1fr 1.35fr 1.35fr}.trace-tools{font-size:14px;gap:6px 16px}}
+.signed::before {content:"";position:absolute;bottom:0;left:50%;height:6px;border-left:1px solid currentColor}
+@media(max-width:600px){.trace-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px}.trace-tools button{text-align:left}.trace input{min-width:0}}
+.lab-nav,.h2top,.h2body{width:min(100% - 64px,1088px);margin:auto}
+.lab-nav{display:flex;gap:24px;color:#cbc2db}
+.lab-nav a{padding:8px 0 12px}
+.lab-nav a[aria-current]{color:var(--orange);text-decoration:underline;text-underline-offset:7px}
+.h2lab{font-variant-numeric:tabular-nums}
+.h2top,.h2body{display:grid;grid-template-columns: minmax(0,4fr) minmax(0,5fr);gap:7%;padding:36px 0 48px}
+.h2top h2{font-size:clamp(27px,3vw,40px);letter-spacing:-.05em;line-height:1.15}
+.h2lab p{margin:14px 0 20px;line-height:1.55}
+.h2top p,.h2top figcaption{color:#d4cede}
+.h2top figure{align-self:center}
+.h2top svg{fill:#d4cede;font-size:14px;width:100%}
+.h2top figcaption{font-size:14px;text-align:center}
+.h2top figcaption span,.h2top strong{color:var(--orange)}
+.h2lab strong{float:right}
+.h2lab input{display:block;accent-color:var(--interactive);width:100%;height:30px}
+.h2top input{accent-color:var(--orange)}
+.h2top .controls{display:flex;gap:22px;align-items:center;margin-top:16px}
+.h2top button{min-height:44px}
+.h2top button:disabled{opacity:.65}
+.h2body h3{font-size:21px;font-weight:600;letter-spacing:-.04em;margin-bottom:18px}
+.h2body dl div{display:flex;justify-content:space-between;padding:4px 0}
+.h2body td,.h2body th{padding:5px 0;text-align:right}
+.h2body table{width:100%;margin-block:12px}
+.h2body :is(td,th):first-child{text-align:left}
+.h2body a,.h2body summary{text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.h2body details{margin-bottom:12px}
+.h2body pre{overflow:auto;font-size:13px;padding:12px 0}
+@media(max-width:760px){
+.lab-nav,.h2top,.h2body{width:calc(100% - 32px)}
+.h2top,.h2body{grid-template-columns:minmax(0,1fr);gap:26px;padding:24px 0}
+.h2top figcaption,.h2body table{font-size:13px}
+}
+.simulator input[type=range]{height:32px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat;cursor:pointer}
+.h2top input[type=range]::-webkit-slider-thumb{background:var(--orange)}
+.h2top input[type=range]::-moz-range-thumb{background:var(--orange)}
+.noise label{display:block;margin:12px 0}
+.noise .h2body button{text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding-block:6px}
+.noise .h2top svg{font-size:16px}
+.noise figure div{aspect-ratio:448/270;display:grid;place-items:center}
+@media(max-width:420px){.lab-nav{gap:16px;font-size:14px}.noise .h2top svg{font-size:18px}}
+.lab-nav{flex-wrap:wrap;row-gap:0}
+.conflicts{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 26px}
+.conflicts button{border:1px solid #81788c;padding:0 9px;border-radius:4px;color:#dad4df}
+.conflicts button[aria-pressed=true]{background:#ff995e;color:#241f30;border-color:#ff995e}
+.schedule .h2top strong{margin-left:8px}
+@media(max-width:520px){.lab-nav{justify-content:space-between;gap:0;font-size:13px}.conflicts{display:grid;grid-template-columns:repeat(3,1fr)}}
+@media(max-width:360px){.lab-nav{font-size:12px}}
+.planner .h2body{row-gap:42px}
+.planner .course,.planner .prefs,.weekhead{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.planner .course{font-size:14px;line-height:1.25}
+.course span:first-child{min-width:70px;font-weight:600}
+.course span:nth-child(2){flex:1}
+.planner .course button{width:32px;font-size:22px;color:#cec6da}
+.planner select{background:#241f30;color:inherit;font:inherit;border:none;max-width:100%;min-height:42px}
+.planner .prefs label{width:48%;color:#cdc6da;font-size:14px}
+.planner .prefs select{display:block;width:100%;color:white;font-size:16px;border-bottom:1px solid #61596f}
+.planner .course-total {display:flex;align-items:center;gap:16px;min-height:44px;margin-bottom:12px}
+.planner .course-total span {margin-left:auto;white-space:nowrap}
+.planner select.addcourse {color:var(--orange);min-width:0;flex:1}
+.planner .meeting-info:empty {margin:0;min-height:0}
+.planner .week details h3 {margin-block:16px 4px;font-size:1rem;font-weight:600}
+.planner .h2top h2 {margin-bottom:12px}
+.planner .conflicts{display:grid;grid-template-columns:repeat(5,1fr);margin:10px 0}
+.planner .conflicts button{padding:0}
+.planner .weekhead button{color:var(--orange)}
+.week{align-self:center}
+.weekhead{font-size:15px}
+.weekdays,.calendar{margin-left:46px}
+.weekdays{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;color:#cfc8da;margin-block:22px 14px;font-size:14px}
+.calendar{height:410px;position:relative}
+.hour,.meet,.emptyweek{position:absolute}
+.hour{border-top:1px solid #ffffff22;width:100%}
+.hour span{position:absolute;right:calc(100% + 8px);top:-9px;font-size:12px;color:#cac4d4}
+.meet{width:20%;text-align:center;color:#241f30;border:2px solid #241f30;border-radius:6px;font-size:14px;display:grid;align-content:center}
+.emptyweek{top:43%;width:100%;text-align:center;background:#241f30;padding:10px}
+.week summary{color:#cfc8da;cursor:pointer;margin:12px 0}
+@media(max-width:480px){.calendar{height:350px}.meet{font-size:12px}.planner .course{gap:6px}.weekdays{font-size:12px}}
+.planner select.preset{width:100%;border-bottom:1px solid #61596f;margin-bottom:10px;color:#ffb287}
+.diro-note{font-size:14px;color:#d4cede;margin-bottom:10px}
+.planner .requirements p{font-size:14px}
+
+/* Shared instrument and measurement layouts */
+.simulator { --touch:44px; --cluster:16px; --section:32px; }
+.lab-nav { gap: 0 28px; }
+.lab-nav a { min-height:var(--touch); display:inline-flex; align-items:center; }
+.simulator :is(a,button,select,summary,input):focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.trace-tools { gap:var(--cluster) 32px; margin-bottom:var(--cluster); }
+.trace-tools :is(a,button),.h2body summary,.week summary { display:inline-flex; align-items:center; min-height:var(--touch); }
+.trace-tools label { gap:8px; }
+.trace-tools input { height:24px; }
+.wave { align-items:center; padding-block:8px; }
+.wave-heading { color:var(--text-secondary); font-size:14px; padding-bottom:12px; }
+.wave-heading :nth-child(2) { text-align:center; }
+.trace p:last-child { color:var(--text-secondary); margin-top:20px; }
+.h2body dl div { gap:16px; padding-block:6px; align-items:baseline; }
+.h2body dd { font-weight:600; text-align:end; white-space:nowrap; }
+.h2body summary,.week summary { display:list-item; line-height:1.5; padding-block:10px; }
+.planner .week { align-self:start; }
+.planner select { min-height:var(--touch); cursor:pointer; }
+.planner .course { gap:8px; }
+.planner .course button { min-width:var(--touch); }
+.planner .weekhead { min-height:var(--touch); }
+.planner fieldset { border:none; margin:12px 0; padding:0; }
+.planner legend { font-size:14px; color:#d4cede; }
+.planner .conflicts { gap:8px; margin:8px 0; }
+.planner .conflicts button { border-color:#90869c; }
+.planner .weekdays { margin-block:16px; }
+.planner .calendar { height:440px; }
+.planner .meet { font-size:clamp(12px,1vw,14px); line-height:1.2; }
+.planner .meet b { font-weight:600; }
+.planner .meet > span { font-size:12px; }
+.planner .week summary { margin-top:16px; }
+.planner .edit-selection { display:none; }
+.planner .h2body { row-gap:48px; }
+@media (hover:hover) {
+  .lab-nav a:hover,.planner .course button:hover,.planner .week summary:hover {color:var(--orange)}
+  .planner .conflicts button:hover { border-color:var(--orange); }
+}
+@media(max-width:960px) {
+  .planner .h2top,.planner .h2body { grid-template-columns:minmax(0,1fr); gap:24px; max-width:680px; }
+  .planner .edit-selection { display:flex; align-items:center; justify-content:space-between; width:100%; color:var(--orange); }
+  .planner .edit-selection span {font-size:22px}
+  #course-settings:not(.open) {display:none}
+  .planner .h2top { gap:8px; padding-block:24px; }
+  .planner .week summary {margin-bottom:0}
+}
+@media(max-width:600px) {
+  .lab-nav { gap:0; justify-content:space-between; font-size:14px; }
+  .trace-tools { grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px 8px; }
+  .trace-tools label {grid-column:span 3}
+  .trace-tools label:first-child {padding-right:12px}
+  .trace-tools label:nth-child(2) {padding-left:12px}
+  .trace-tools :is(a,button) {grid-column:span 2;justify-content:center;font-size:13px}
+  .wave-heading {font-size:13px}
+  .planner .calendar {height:352px;margin-left:40px}
+  .planner .weekdays {margin-left:40px}
+  .planner .meet b {white-space:normal; overflow-wrap:normal; font-size:12px; line-height:1.12}
+  .planner .weekhead {gap:8px;font-size:14px}
+  .planner .course span:nth-child(2) {overflow-wrap:anywhere}
+  .planner .h2body {row-gap:32px}
+}
+
+@media(max-width:420px) {
+  .planner .meet .subject {display:none}
+  .planner .meet > span {font-size:12px}
+  .planner .weekdays,.planner .calendar {margin-left:36px}
+}
+@media(max-width:359px) {
+  .simulator header h1 {font-size:16px}
+  .simulator header:has(.demo-link) {gap:4px}
+  .trace-tools :is(a,button) {font-size:12px}
+  .planner .prefs {gap:12px}
+}
+.meeting-line,.walk-legend,.basis-actions {display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 20px}
+.meeting-line {justify-content:space-between;padding-block:6px}
+.walk-legend {font-size:14px}
+.angle-value {display:inline-block;margin-inline-start:12px;font-weight:400}
+.noise .h2body button + button {margin-inline-start:16px}
+
+/* The timetable and comparison data share the same column edges. */
+.simulator h1, .h2top h2, .h2body h3 { letter-spacing:-.035em; font-weight:600; }
+.simulator :is(.week,.wave,.h2body dl,.trace-tools,.course-total) {font-variant-numeric:tabular-nums}
+.planner .course { display:grid; grid-template-columns:80px minmax(0,1fr) 44px; gap:8px; }
+.planner .course span:first-child { font-weight:600; }
+.planner .course span:nth-child(2) {line-height:1.35}
+.planner .prefs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.planner .prefs label { width:100%; }
+.planner .meet b {letter-spacing:0}
+@media(min-width:961px) {
+  .h2lab .h2top,.h2lab .h2body { grid-template-columns:minmax(0,5fr) minmax(0,7fr); column-gap:clamp(40px,5vw,72px); }
+  .planner .calendar {height:484px}
+}
+@media(max-width:360px){
+  .planner .course {grid-template-columns:68px minmax(0,1fr) 44px}
+  .planner .course span:first-child {min-width:0}
+}
+
+/* Keep the same time scale and day columns as plans change. */
+.planner .weekdays b { color: white; font-weight: 600; }
+.planner .plan-choice { text-align: center; font-weight: 600; padding-block: 8px; }
+.planner button.meet { padding:0; cursor:pointer; letter-spacing:0; }
+.planner .meet:is([aria-pressed=true],:focus-visible) { outline:2px solid white; outline-offset:-2px; z-index:1; box-shadow:inset 0 0 0 3px #241f30; }
+.planner .meeting-info { color:#f5effa; font-size:14px; margin:12px 0 0; min-height:1.5em; }
+.planner .week summary { margin-top:4px; }
+.wave[data-zero] .signed::before { display:none; }
+.wave:not([data-zero],.wave-heading) code { font-weight:700; }
+.simulator input[type=range] { height:44px; }
+.run-bar .btn-secondary { min-width:44px; }
+@media (max-width:600px) {
+  .simulator header:has(.demo-link) h1 {font-size:clamp(16px,5vw,22px);letter-spacing:-.035em}
+  .simulator header:has(.demo-link) > div:first-child {gap:8px}
+  .simulator header:has(.demo-link) > div:first-child svg {width:30px;height:30px}
+  .demo-link {width:44px;margin-right:-8px}
+  .planner .weekdays {margin-block:8px 12px}
+  .planner .calendar {height:396px}
+}
+@media (hover:hover) { .planner button.meet:hover { filter:brightness(1.1); } }
+@media (prefers-reduced-motion:no-preference) {
+  .planner button.meet,.quick-gates button,.run-bar button {transition:transform 130ms ease-out}
+  .planner button.meet:active,.quick-gates button:active,.run-bar button:active {transform:scale(.97)}
+  .signed i {transition:width 140ms ease-out,left 140ms ease-out}
 }

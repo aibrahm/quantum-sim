@@ -1,0 +1,1 @@
+Original TeX Gyre Heros OpenType fonts. Complete distribution and sources available at https://mirrors.ctan.org/fonts/tex-gyre.zip

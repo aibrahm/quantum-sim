@@ -1,0 +1,13 @@
+{
+  "root": true,
+  "ignorePatterns": ["dist/"],
+  "parser": "@typescript-eslint/parser",
+  "plugins": ["@typescript-eslint", "react-hooks"],
+  "env": {"browser": true, "es2020": true},
+  "rules": {
+    "react-hooks/rules-of-hooks": "error",
+    "no-duplicate-case": "error",
+    "no-unreachable": "error",
+    "no-constant-condition": "error"
+  }
+}

@@ -9,13 +9,20 @@
 
 A quantum circuit simulator with a Python/FastAPI backend and React/TypeScript/Three.js frontend.
 
-[Try the browser demo](https://abdelrahmanibrm.com/quantum/index.html) to experiment with two or three qubits using H, X, Z and CX. The demo computes amplitudes and samples outcomes locally. The full gate library, step-through, Bloch sphere and algorithms use the Python backend described below.
+[Try the browser demo](https://abdelrahmanibrm.com/quantum/index.html) to experiment with two or three qubits using H, X, Z and CX. The demo computes amplitudes and samples outcomes locally. Drag the step slider to inspect signed amplitudes and phase. Readout error flips each bit independently in the prediction. Run samples the ideal circuit. Copy link shares the circuit. Import accepts OpenQASM 2 with a single q register of two or three qubits and up to 128 h, x, z or cx gates. The full gate library, Bloch sphere and algorithms use the Python backend described below.
+
+[Exam scheduling with Grover, Bagl and CSP Solver](docs/timetable.md) · Compare coherent queries, random guesses and graph traversal.
+
+[Hydrogen experiment and reproduction instructions](docs/hydrogen.md) · The two-qubit variational solver runs inside the Bagl compiler. It compares measurement allocations at a fixed budget. The circuit editor also runs Bagl programs, with an independent TypeScript calculation for comparison.
+[Noise lab and analytic error model](docs/noise.md) · Compare parity filtering and calibrated phase correction across 54 bond lengths.
+
+![Bell pair with a ten percent readout error per bit](docs/screenshots/readout.png)
 
 The simulator opens with a Bell pair. Press **Run** to sample the circuit 1,024 times. Each dot in **Shots** represents one measurement, grouped by outcome. The ring at the end of each wire shows how often that qubit measured 1.
 
 ![Bell circuit before and after a run, followed by the histogram and state amplitudes](docs/screenshots/demo.gif)
 
-All quantum operations are implemented from scratch using NumPy. No Qiskit or external quantum libraries.
+The Python engine uses NumPy. Its validation tests use Qiskit as an independent reference.
 
 ## Features
 
@@ -300,3 +307,5 @@ MIT License
 ## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and submit pull requests.
+
+[Winter 2027 course planner and Montanaro walk](docs/winter.md) · Open Scheduling in the demo.

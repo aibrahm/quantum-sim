@@ -7,7 +7,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Space Grotesk', 'system-ui', 'sans-serif'],
+        sans: ["Helvetica Neue", "TeX Gyre Heros", "Arial", "sans-serif"],
         mono: ['"Victor Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {

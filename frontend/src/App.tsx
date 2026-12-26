@@ -1,7 +1,11 @@
 import { Github } from "lucide-react";
+import {Planner} from './components/Planner';
+import {SearchLab} from './components/SearchLab';
+import {NoiseLab} from './components/NoiseLab';
+import { Hydrogen } from './components/HydrogenLab';
 import { Prediction, BrowserControls, BrowserPalette } from './components/BrowserCircuit';
 import { Picker } from './components/Picker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CircuitBuilder } from './components/CircuitBuilder/CircuitBuilder';
 import { GatePalette } from './components/CircuitBuilder/GatePalette';
@@ -34,6 +38,12 @@ function BackendStatus() {
 }
 
 function App() {
+  const [lab,setLab]=useState(demo ? location.hash : '');
+  useEffect(()=>{
+    function change(){setLab(demo ? location.hash : '');}
+    window.addEventListener('hashchange',change);
+    return ()=>window.removeEventListener('hashchange',change);
+  },[]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [rightPanelMode, setRightPanelMode] = useState<RightPanelMode>('visualize');
   const [activeTab, setActiveTab] = useState<'shots' | 'histogram' | 'state' | 'bloch'>('shots');
@@ -43,14 +53,15 @@ function App() {
     : operations === bellPair || (nQubits === 2 && JSON.stringify(operations) === JSON.stringify(bellPair)) ? 'bell'
     : nQubits === 3 && operations.length === 3 && operations.every((op,i) =>
         op.gate?.gate_name === (i ? 'CX' : 'H') && op.gate.qubits.join() === ['0','0,1','1,2'][i]) ? 'ghz'
-    : 'custom';
+    : nQubits === 2 && operations.map(op=>op.gate?.gate_name+':'+op.gate?.qubits.join()).join() === 'H:0,Z:0,H:0' ? 'phase' : 'custom';
 
   function loadExample(value: string) {
     setNQubits(value === 'ghz' ? 3 : 2);
     resetExecution();
     if (value !== 'empty') {
       addGate('H', [0]);
-      addGate('CX', [0, 1]);
+      if (value !== 'phase') addGate('CX', [0, 1]);
+      if (value === 'phase') { addGate('Z',[0]); addGate('H',[0]); }
       if (value === 'ghz') addGate('CX', [1, 2]);
     }
     setPaletteOpen(false);
@@ -108,11 +119,19 @@ function App() {
         </div>
       </header>
 
+      {demo && <nav className="lab-nav" aria-label="Experiments">
+        <a href="#circuit" aria-current={lab!=='#planner'&&lab!=='#search'&&lab!=='#noise'&&lab!=='#hydrogen'?'page':undefined}>Circuit</a>
+        <a href="#planner" aria-current={lab==='#planner'||lab==='#search'?'page':undefined}>Planner</a>
+        <a href="#hydrogen" aria-current={lab==='#hydrogen'?'page':undefined}>Hydrogen</a>
+        <a href="#noise" aria-current={lab==='#noise'?'page':undefined}>Noise lab</a>
+      </nav>}
+      </div>
+      {lab==='#planner' ? <Planner/> : lab==='#search' ? <SearchLab/> : lab==='#noise' ? <NoiseLab/> : lab==='#hydrogen' ? <Hydrogen/> : <><div className="instrument">
       <div className="workspace">
         <div className="circuit-title">
           <Picker label="Circuit example" value={preset} onChange={loadExample}
             options={{
-              bell: 'Bell pair', ghz: 'GHZ state', empty: 'Empty circuit',
+              bell: 'Bell pair', ...(demo ? {phase:'Interference'} : {}), ghz: 'GHZ state', empty: 'Empty circuit',
               ...(preset === 'custom' ? { custom: 'Custom circuit' } : {}),
             }} />
           <span>{nQubits} qubits</span>
@@ -143,13 +162,14 @@ function App() {
       </div>
       </div>
         <aside id="results" className="readout">
+          {demo && <Prediction />}
           {!demo && rightPanelMode === 'algorithms' ? (
             <AlgorithmsPanel />
           ) : !demo && rightPanelMode === 'research' ? (
             <ResearchPanel />
           ) : !demo && rightPanelMode === 'tools' ? (
             <ToolsPanel />
-          ) : demo && !result ? <Prediction /> : (
+          ) : demo && !result ? null : (
             <>
               {/* Visualization tabs */}
               <div className="result-tabs flex gap-6">
@@ -183,7 +203,7 @@ function App() {
               {result && <p className="run-summary">{result.shots.toLocaleString()} shots in {result.execution_time_ms.toFixed(1)} ms</p>}
             </>
           )}
-        </aside>
+        </aside></> }
     </div>
   );
 }
