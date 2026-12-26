@@ -6,6 +6,10 @@ Use `frontend/src/index.css` as the implementation reference. Keep the shared He
 
 Use Helvetica Neue, Helvetica, then the bundled TeX Gyre Heros for interface text. Keep code monospace and preserve original marks. Align titles and first columns to shared left edges. Use a consistent baseline for labels and values. Size columns by content, align quantities at the right and group actions by proximity. Use a limited type scale and avoid decorative lines. On small screens show the primary task first.
 
+## Secondary information
+
+Give each screen one identifying title or brand mark. Avoid small grey explanations, subtitles or metrics stacked under headings, results and controls. Remove restatements. Put actionable information in the relevant control or aligned data row. Keep occasional details inside a relevant disclosure. Preserve visible form labels, errors, units and accessible names.
+
 ## Tokens and layout
 
 - Avoid middle dots and bullets between labels, actions and metadata. Use separate aligned fields, whitespace or natural wording.
