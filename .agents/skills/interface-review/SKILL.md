@@ -16,3 +16,14 @@ python .agents/skills/interface-review/check.py --out /tmp/review 'main=http://1
 
 5. Inspect the PNGs at 320, 390, 768 and 1320px. The script flags HTTP failures, page errors, document overflow and missing first focus. Manually check clipped text, rhythm, reading order, keyboard focus, hover, disabled states, empty states, reduced motion and mobile controls. Check sticky navigation while scrolled and normal motion separately. Fix failures at the source, rerun and compare. Report anything untested. Keep private data out of screenshots.
 6. Share desktop and mobile pictures before publishing. Never treat the review script as deployment approval.
+
+## Review passes
+
+Use these local skills alongside DESIGN.md. Keep the existing Swiss typography, the product's identity and the user's brief as the deciding criteria.
+
+1. Read ../design-anti-slop/SKILL.md in review mode. Identify the primary task and remove generic structure that hides it.
+2. Use ../no-slop-ui/SKILL.md for tables, controls, state changes and smaller screens. Keep primary actions reachable and align comparable data.
+3. Apply ../emil-design-eng/SKILL.md and ../review-animations/SKILL.md. Check interruption, direct manipulation, keyboard feedback and reduced motion.
+4. Critique the rendered result with ../impeccable/SKILL.md and its craft-floor reference. Correct the highest-impact legibility and interaction problems, then repeat the visual checks above. Use only synthetic content for private pages.
+
+Installed sources (GitHub revisions) include prathameshagrawal/design-anti-slop 5937afd (MIT per its README), LeoStehlik/no-slop-ui 50a6a72, emilkowalski/skills 82d613b (web motion modules alongside the existing design skill) and pbakaus/impeccable dc775df.
