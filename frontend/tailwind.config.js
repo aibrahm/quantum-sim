@@ -7,7 +7,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Helvetica Neue", "TeX Gyre Heros", "Arial", "sans-serif"],
+        sans: ["Montreal UI", "Helvetica Neue", "TeX Gyre Heros", "Arial", "sans-serif"],
         mono: ['"Victor Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
